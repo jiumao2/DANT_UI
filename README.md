@@ -1,92 +1,66 @@
-# DANT Curation App
-[![View DANT on GitHub](https://img.shields.io/badge/GitHub-DANT-blue.svg)](https://github.com/jiumao2/DANT_UI)  
+# DANT UI
 
-Language：[English](./README.md) | [中文](./README_CN.md)
+[简体中文](README_CN.md)
 
-## Installation
+DANT UI is a desktop app for checking whether signals from different recordings belong to the same neuron. Compare waveforms, recording locations and firing patterns to review and correct DANT’s matches.
 
-1. Use a new conda environment:
+A **unit** is a set of electrical signals attributed to one neuron in a single recording. DANT groups units that may come from the same neuron into a **cluster**.
 
-```bash
-conda create -n dant python=3.10.6
-conda activate dant
-```
+## Quick start
 
-2. Download the code: https://github.com/jiumao2/DANT_UI
+You’ll need [Conda](https://docs.conda.io/) and a dataset exported for DANT review. Download or clone this repository, then open a terminal in the folder containing `myapp.py`.
 
-3. Enter the code directory and install dependencies:
-
-```bash
-cd DANT_UI
-pip install -r requirements.txt
-```
-
-## Running
-
-1. Prepare the data files (SSD recommended), the folder should be in the following format:
-
-```plaintext
-├── DANT_Curation
-    ├── ACG.npy
-    ├── channel_locations.npy
-    ├── Channels.npy
-    ├── ClusterMatrixRaw.npy
-    ├── IdxClustersRaw.npy
-    ├── locations.npy
-    ├── NumInChannels.npy
-    ├── peth.npy
-    ├── session_index.npy
-    ├── SimilarityMatrix.npy
-    ├── waveforms_corrected.npy
-    ├── sort_index.npy
-    ├── Meta.csv
-    └── session_names.csv
-└── PETH_Figs
-    ├── Animal_Session_Ch1_Unit1.png
-    ├── Animal_Session_Ch1_Unit2.png
-    ├── ...
-```
-
-2. Enter the code directory and run:
-
-```bash
+```sh
+conda create -n dant-ui python=3.11
+conda activate dant-ui
+python -m pip install -r requirements.txt
 python myapp.py
 ```
 
-3. Enter the first tab, select the data folder, and then click `Load Data` button to load the data (this may take some time).
+For later launches, run `conda activate dant-ui` and `python myapp.py` from the same folder.
 
-![](./doc/UI_LoadData.png)
+Click **Select folder**, choose the folder containing both `DANT_Curation/` and `PETH_Figs/`, then click **Load data**.
 
-4. After loading is complete, it automatically enters the second `Splitting` tab. The logic of the check is to first check whether there are incorrectly clustered results within each cluster and split them. Finally, in the third `Merging` tab, merge the same Clusters.
+## Review a dataset
 
-5. Click the `Save` button to save the current results. The current results will be stored in the `DANT_Curation/IdxClusters.npy` file and will be automatically read the next time the data is loaded.
+1. **Splitting** — Check whether a cluster contains units from different neurons. Click diagonal cells in either similarity matrix to select the units to move, then click **Split**.
+2. **Merging** — Select a candidate from the table. Click a score to inspect the two units that produced it. **Merge** joins the two clusters in full. Gray rows are blocked because both clusters contain a unit from the same recording.
+3. **Revisit uncertain cases** — Press **Space** to set a cluster aside. Choose **Deferred only** from the menu beside **Next** to return to it.
 
-## Splitting Tab Instructions
+Scroll to zoom and drag to pan. On a location dot or a firing rate curve, left-click to select **Unit 1** and right-click to select **Unit 2**.
 
-![](./doc/UI_tab2.png)
+**Next only browses.** Confirming records a decision without changing the grouping.
 
-1. The upper left corner displays some meta information, including the neurons (Unit1 and Unit2) selected for the PETH images on the right.
+| Control | Action |
+| --- | --- |
+| → or D | Finish reviewing the current cluster and advance |
+| ← or A | Go back without confirming |
+| Enter | In Splitting, confirm the cluster. In Merging, mark only the current comparison as reviewed. |
+| Ctrl+Z | Undo the latest split or merge on its tab |
+| Ctrl+S | Save changes and progress |
 
-2. The left side shows the Similarity Matrix heatmap, displaying the similarity between neurons within the current Cluster. This similarity is obtained by DANT, mainly referencing the similarity of Waveforms, and to a lesser extent, the similarity of ACG. Clicking on a position in the heatmap allows you to select the corresponding two neurons, and their PETH and Waveform comparison charts will be displayed on the right. Clicking the diagonal allows you to select individual neurons, and then clicking the "Select units" button above the Waveform chart can display comparisons between these neurons and others.
+## External review requests
 
-3. The middle section includes some information about the neurons, such as their positions on the electrode, Waveform, ACG, and PETH.
+To check specific units, copy the [CSV template](doc/external_review_example.csv) and save it as `DANT_Curation/external.csv` using UTF-8. Each row after the header requests one review.
 
-4. Left-clicking the diagonal of the heatmap allows you to select neurons to be split, which will be displayed in the "Units to split" section above. Clicking the `Split` button will change the Cluster ID of these neurons to a new ID, while the Cluster IDs of the remaining neurons remain unchanged. Clicking the `Undo` button can undo the last split operation (undoing earlier operations is not possible).
+```csv
+UnitName1,UnitName2,Reason
+unit_a,unit_b,Compare waveforms
+unit_c,,Check the grouping
+```
 
-5. Click the `Previous` and `Next` Cluster buttons to switch to the previous or next Cluster for inspection and splitting.
+Replace the example names with the filenames in `PETH_Figs/` without `.png`. Leave `UnitName2` blank to review a single unit. The reason is optional.
 
-## Merging Tab Instructions
+Load the dataset and choose **External review** beside **Next**. This option appears when the file contains usable entries. **→**, **D** or **Enter** confirms the current entry and advances to the next unconfirmed one.
 
-![](./doc/UI_tab3.png)
+## Save and resume
 
-1. The upper left corner displays some meta information, including the neurons (Unit1 and Unit2) selected for the PETH images on the right. `Cluster1` is the currently selected Cluster, and `Cluster2` is a Cluster similar to `Cluster1`, possibly requiring merging.
+Click **Save** before closing. Reopen the same folder to continue. The app stores the reviewed grouping in `IdxClusters.npy` and progress in `review_progress.json` under `DANT_Curation/`. The original grouping in `IdxClustersRaw.npy` stays intact.
 
-2. The left side shows the Similarity Matrix heatmap, displaying the similarity between neurons within the current `Cluster1` and `Cluster2` (as above). The black lines above the heatmap indicate the Units of `Cluster1`.
+### Editing groups outside the app
 
-3. The lower left shows a list of the 15 Clusters most similar to `Cluster1`. Clicking on a row allows you to select that Cluster as `Cluster2` for comparison. Size indicates the number of Units contained in that Cluster, Sim indicates the average similarity between Units of the two Clusters, and Distance indicates the distance between the centers of the two Clusters (obtained by sorting Units with HDBSCAN).
+Save and close the app first. Back up the review files, keep the original unit order when updating `IdxClusters.npy`, then reload the folder. Groups whose members changed need another review.
 
-4. The images on the right are similar to those in the `Splitting` tab, showing the Waveform, ACG, and PETH of neurons in `Cluster1` and `Cluster2`. Units of `Cluster1` are displayed using the Copper colormap, and Units of `Cluster2` are displayed using the Winter colormap.
+## License
 
-5. Clicking the `Merge` button will change the Cluster ID of all neurons in `Cluster2` to that of `Cluster1`. Clicking the `Undo` button can undo the last merge operation (undoing earlier operations is not possible).
-
-6. Click the `Previous` and `Next` buttons to switch to the previous or next cluster for inspection and merging.
+[GNU General Public License v3.0](LICENSE)

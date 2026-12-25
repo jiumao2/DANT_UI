@@ -1,90 +1,66 @@
-# DANT Curation App
-[![View DANT on GitHub](https://img.shields.io/badge/GitHub-DANT-blue.svg)](https://github.com/jiumao2/DANT_UI)  
+# DANT UI
 
-语言：[English](./README.md) | [中文](./README_CN.md)
+[English](README.md)
 
-## 安装
+DANT UI是一款桌面工具，用来核对DANT的神经元追踪结果。你可以对照波形、记录位置和放电规律，判断哪些信号可能来自同一个神经元，并修正分组。
 
-1. 使用新的conda环境：
+在一次记录中，初步判断来自同一个神经元的一组放电信号称为 **Unit（单元）**。DANT把多次记录中可能属于同一个神经元的单元归为一组，称为 **Cluster（簇）**。
 
-```bash
-conda create -n dant python=3.10.6
-conda activate dant
-```
+## 快速开始
 
-2. 下载代码：https://github.com/jiumao2/DANT_UI
-3. 进入代码目录，安装依赖：
+准备好[Conda](https://docs.conda.io/)和DANT导出的审核数据。下载或克隆本仓库，在包含 `myapp.py` 的文件夹中打开终端，首次运行以下命令。
 
-```bash
-cd DANT_UI
-pip install -r requirements.txt
-```
-## 运行
-
-1. 准备数据文件（建议使用SSD），文件夹应为以下格式：
-
-```plaintext
-├── DANT_Curation
-    ├── ACG.npy
-    ├── channel_locations.npy
-    ├── Channels.npy
-    ├── ClusterMatrixRaw.npy
-    ├── IdxClustersRaw.npy
-    ├── locations.npy
-    ├── NumInChannels.npy
-    ├── peth.npy
-    ├── session_index.npy
-    ├── SimilarityMatrix.npy
-    ├── waveforms_corrected.npy
-    ├── sort_index.npy
-    ├── Meta.csv
-    └── session_names.csv
-└── PETH_Figs
-    ├── Animal_Session_Ch1_Unit1.png
-    ├── Animal_Session_Ch1_Unit2.png
-    ├── ...
-```
-
-2. 进入代码目录，运行：
-
-```bash
+```sh
+conda create -n dant-ui python=3.11
+conda activate dant-ui
+python -m pip install -r requirements.txt
 python myapp.py
 ```
 
-3. 进入第一个界面，选择数据文件夹，然后点击“Load Data”加载数据（可能需要一段时间）。
+以后启动时，在同一文件夹中依次运行 `conda activate dant-ui` 和 `python myapp.py` 即可。
 
-![](./doc/UI_LoadData.png)
+点击 **Select folder**，选择同时包含 `DANT_Curation/` 和 `PETH_Figs/` 的上级文件夹，再点击 **Load data**。
 
-4. 加载完成后，自动进入第二个Splitting界面。检查的逻辑是先检查每一个Cluster内是否有错误聚类的结果，将其拆分。最后在第三个Merging界面，将相同的Cluster合并。
+## 审核流程
 
-5. 点击Save按钮保存当前结果。当前结果会被存储在`DANT_Curation/IdxClusters.npy`文件中并在下一次加载数据时被自动读取。
+1. **检查是否需要拆分（Splitting）**。如果一个簇里混入了其他神经元的信号，点击任一相似度矩阵的对角线，选中要移出的单元，再点 **Split**。
+2. **检查是否需要合并（Merging）**。从候选表中选一行，点击分数可查看获得该分数的两个单元。点击 **Merge** 会合并两个完整的簇。浅灰色表示两簇中有单元来自同一次记录，不能直接合并。
+3. **回看不确定的分组**。按 **空格键** 将当前簇标为待定。稍后在 **Next** 旁的菜单中选择 **Deferred only**，集中复核。
 
-## Splitting界面使用说明
+用鼠标滚轮缩放图像，按住左键拖动可平移。点击位置散点或放电频率曲线时，左键选择 **Unit 1**，右键选择 **Unit 2**。
 
-![](./doc/UI_tab2.png)
+点击 **Next** 只翻页。按确认键会记录审核进度，不会自动拆分或合并。
 
-1. 左上角显示一些元信息，并且包括右侧PETH图像选用的神经元（Unit1和Unit2）。
+| 操作 | 作用 |
+| --- | --- |
+| → 或 D | 确认当前簇已审完并前进 |
+| ← 或 A | 返回上一个簇，不确认 |
+| Enter | 在Splitting中确认当前簇，在Merging中仅标记当前两个簇已比较 |
+| Ctrl+Z | 在对应页面撤销最近一次拆分或合并 |
+| Ctrl+S | 保存分组和审核进度 |
 
-2. 左侧为Similarity Matrix热图，显示当前Cluster内各个神经元之间的相似度。该相似度由DANT得到，主要参考了Waveform的相似度，以及较小程度的ACG相似度。点击热图中的某个位置，可以选择对应的两个神经元，右侧会显示它们的PETH和Waveform对比图。点击对角线可以选择单独的某些神经元，再点击Waveform图上方的“Select units”按钮可以显示这些神经元与其他神经元的对比。
+## 导入外部复核名单
 
-3. 中间包括了神经元的一些信息，比如在电极上的位置，Waveform，ACG以及PETH。
+如果只想核对指定的单元或配对，复制 [CSV 模板](doc/external_review_example.csv)，用 UTF-8 编码保存为 `DANT_Curation/external.csv`。保留第一行列名，之后每行填写一条复核请求。
 
-4. 左键热图的对角线可以选择准备进行拆分的神经元，会在上方Units to split中显示。点击Split按钮后这些神经元的Cluster ID会被修改为新的ID，而剩下的神经元Cluster ID不变。点击Undo按钮可以撤销上一次拆分操作（无法撤销上上次的操作）。
+```csv
+UnitName1,UnitName2,Reason
+unit_a,unit_b,比较波形
+unit_c,,检查分组
+```
 
-5. 点击Previous Cluster和Next Cluster按钮可以切换到上一个或下一个Cluster进行检查和拆分。
+把示例中的单元名称替换为 `PETH_Figs/` 中的图片文件名，去掉 `.png`。只检查一个单元时，留空 `UnitName2`。`Reason` 可填写复核原因。
 
-## Merging界面使用说明
+加载数据后，在 **Next** 旁的菜单中选择 **External review**。名单中有可用条目时才会出现此选项。按 **→、D 或 Enter** 确认当前条目并前往下一条未确认记录。详见[外部复核指南](doc/external_review.md)。
 
-![](./doc/UI_tab3.png)
+## 保存与续审
 
-1. 左上角显示一些元信息，并且包括右侧PETH图像选用的神经元（Unit1和Unit2）。Cluster1是当前选择的Cluster，Cluster2与Cluster1较为相似，可能需要合并的神经元。
+关闭前点击 **Save**。下次打开同一文件夹即可继续。审核后的分组保存在 `DANT_Curation/` 下的 `IdxClusters.npy`，进度保存在 `review_progress.json`。原始分组 `IdxClustersRaw.npy` 保持不变。
 
-2. 左侧为Similarity Matrix热图，显示当前Cluster1和Cluster2内各个神经元之间的相似度（同上）。改图上方的黑色线条表示Cluster1的Units。
+### 从外部修改分组
 
-3. 左下方为与Cluster1最相似的15个Cluster列表，点击某一行可以选择该Cluster作为Cluster2进行对比。Size表示该Cluster包含的Unit数量，Sim表示两个Cluster的Unit之间的平均相似度，Distance表示两个Cluster的中心之间的距离（由HDBSCAN将Unit排序得到）。
+先保存并关闭程序，备份审核文件。更新 `IdxClusters.npy` 时保持单元的原始行序，再重新加载文件夹。成员发生变化的簇需要重新审核。
 
-4. 右侧图像与Splitting界面类似，显示了Cluster1和Cluster2内神经元的Waveform，ACG以及PETH。Cluster1的Units由Copper colormap显示，Cluster2的Units由Winter colormap显示。
+## 许可证
 
-5. 点击Merge按钮后，Cluster2内的所有神经元的Cluster ID会被修改为Cluster1的ID。点击Undo按钮可以撤销上一次合并操作（无法撤销上上次的操作）。
-
-6. 点击Previous Cluster和Next Cluster按钮可以切换到上一个或下一个Cluster进行检查和合并。
+[GNU通用公共许可证第3版](LICENSE)

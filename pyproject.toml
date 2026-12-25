@@ -2,4 +2,4 @@
 name = "PySide Widgets Project"
 
 [tool.pyside6-project]
-files = ["form.ui", "myapp.py"]
+files = ["form.ui", "myapp.py", "curation_data.py", "review.py", "panels.py", "convert_waveforms.py"]

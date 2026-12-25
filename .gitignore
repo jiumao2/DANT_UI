@@ -1,4 +1,41 @@
+# Local settings and build artifacts
 .qtcreator/
+*.user
+*.user.*
+.vscode/
+.idea/
+.venv/
+.env
+.env.*
+!.env.example
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
 deployment/
 pysidedeploy.spec
+*.log
+*.asv
+Thumbs.db
+.DS_Store
+
+# Local DANT data and review results
+DANT_Curation/
+DANT_Output/
+PETH_Figs/
+.review-*/
+*.npy
+*.npy.part
+*.npz
+*.mat
+Meta.csv
+session_names.csv
+curation_app.csv
+external.csv
+review_progress.json
+
+# Private benchmarks and screenshots
+doc/private/
+doc/performance.md
+doc/DANT_curation*.png
+doc/UI_*.png
